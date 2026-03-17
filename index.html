@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Word Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg2: rgba(255,255,255,0.06);
+    --bg3: rgba(255,255,255,0.1);
+    --text: #f0f0f0;
+    --text2: rgba(240,240,240,0.5);
+    --accent: #e2b96f;
+    --correct: #4caf76;
+    --wrong: rgba(240,240,240,0.15);
+    --border: rgba(255,255,255,0.12);
+    --key-text: #f0f0f0;
+    --key-wrong-text: rgba(240,240,240,0.25);
+    --btn-bg: rgba(255,255,255,0.08);
+    --btn-hover: rgba(255,255,255,0.14);
+    --panel-bg: rgba(0,0,0,0.45);
+  }
+  .theme-blue   { --bg:#0d1b3e; --bg2:rgba(255,255,255,0.07); --bg3:rgba(255,255,255,0.12); --border:rgba(255,255,255,0.13); --btn-bg:rgba(255,255,255,0.09); --btn-hover:rgba(255,255,255,0.16); }
+  .theme-red    { --bg:#2a0a0a; --bg2:rgba(255,255,255,0.07); --bg3:rgba(255,255,255,0.12); --border:rgba(255,255,255,0.13); --accent:#f4a261; --btn-bg:rgba(255,255,255,0.09); --btn-hover:rgba(255,255,255,0.16); }
+  .theme-black  { --bg:#0a0a0a; --bg2:rgba(255,255,255,0.06); --bg3:rgba(255,255,255,0.1);  --border:rgba(255,255,255,0.11); --btn-bg:rgba(255,255,255,0.07); --btn-hover:rgba(255,255,255,0.13); }
+  .theme-white  {
+    --bg:#f5f5f0; --bg2:rgba(0,0,0,0.05); --bg3:rgba(0,0,0,0.09);
+    --text:#1a1a1a; --text2:rgba(20,20,20,0.45);
+    --accent:#c0392b; --correct:#2d7a4f;
+    --wrong:rgba(0,0,0,0.1); --border:rgba(0,0,0,0.12);
+    --key-text:#1a1a1a; --key-wrong-text:rgba(0,0,0,0.2);
+    --btn-bg:rgba(0,0,0,0.07); --btn-hover:rgba(0,0,0,0.12);
+    --panel-bg:rgba(240,240,235,0.97);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background 0.4s ease, color 0.3s ease;
+    padding-bottom: 32px;
+  }
+
+  /* subtle grid texture */
+  body::before {
+    content:'';
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: repeating-linear-gradient(0deg,transparent,transparent 39px,var(--border) 40px),
+                      repeating-linear-gradient(90deg,transparent,transparent 39px,var(--border) 40px);
+    opacity: 0.35;
+  }
+
+  .container {
+    position: relative; z-index:1;
+    width: 100%; max-width: 520px;
+    padding: 0 16px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 0 20px;
+  }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--accent); }
+  .logo span { color: var(--text); font-weight: 400; }
+
+  .header-btns { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--text);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    transition: background 0.15s;
+  }
+  .icon-btn:hover { background: var(--btn-hover); }
+
+  /* TRIES */
+  .tries-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 28px;
+  }
+  .tries-label { font-size: 12px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; font-family: 'Space Mono', monospace; }
+  .dots { display: flex; gap: 6px; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    transition: background 0.3s, transform 0.2s;
+  }
+  .dot.used {
+    background: #e05252;
+    border-color: #b03030;
+    transform: scale(0.85);
+  }
+
+  /* WORD DISPLAY */
+  .word-wrap {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    min-height: 64px;
+    align-items: flex-end;
+  }
+  .letter-tile {
+    width: 40px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 20px; font-weight: 700;
+    text-transform: uppercase;
+    border-bottom: 2.5px solid var(--border);
+    transition: all 0.25s ease;
+    position: relative;
+  }
+  .letter-tile.revealed {
+    background: var(--correct);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    transform: scale(1.05);
+    box-shadow: 0 4px 16px rgba(76,175,118,0.35);
+  }
+  .letter-tile.pre-revealed {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent);
+    font-size: 18px;
+  }
+  .letter-tile.lost-reveal {
+    border-radius: 8px;
+    border: 1px solid rgba(224,82,82,0.4);
+    color: #e05252;
+    background: rgba(224,82,82,0.1);
+    animation: shake 0.35s ease;
+  }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-4px)}
+    75%{transform:translateX(4px)}
+  }
+
+  /* MESSAGE */
+  .message {
+    text-align: center; font-size: 17px; font-weight: 600;
+    height: 28px; margin-bottom: 14px;
+    transition: opacity 0.3s;
+  }
+  .message.win  { color: var(--correct); }
+  .message.lose { color: #e05252; }
+
+  /* HINT */
+  .hint {
+    text-align: center; font-size: 13px; color: var(--text2);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 28px;
+    letter-spacing: 0.04em;
+  }
+  .hint strong { color: var(--accent); font-weight: 400; }
+
+  /* KEYBOARD */
+  .keyboard { display: flex; flex-direction: column; gap: 7px; align-items: center; margin-bottom: 20px; }
+  .key-row { display: flex; gap: 5px; justify-content: center; }
+  .key {
+    width: 34px; height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--key-text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.2s, transform 0.1s;
+    text-transform: uppercase;
+  }
+  .key:hover:not(:disabled) { background: var(--bg3); transform: translateY(-2px); }
+  .key:active:not(:disabled) { transform: translateY(0); }
+  .key.k-correct { background: var(--correct); border-color: var(--correct); color: #fff; opacity: 1; }
+  .key.k-wrong   { background: var(--wrong); color: var(--key-wrong-text); opacity: 0.5; }
+  .key:disabled  { cursor: default; }
+
+  /* SETTINGS PANEL */
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.5);
+    align-items: center; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px 24px;
+    width: 300px;
+    backdrop-filter: blur(20px);
+    animation: popIn 0.22s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.9); opacity:0; }
+    to   { transform: scale(1);   opacity:1; }
+  }
+  .panel h2 { font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--text); }
+  .panel-close {
+    float: right; cursor: pointer; font-size: 20px;
+    color: var(--text2); background: none; border: none;
+    line-height: 1; color: var(--text);
+  }
+
+  .color-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .color-opt {
+    border-radius: 12px; height: 60px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px;
+    transition: border-color 0.2s, transform 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .color-opt:hover { transform: scale(1.03); }
+  .color-opt.active { border-color: var(--accent); }
+  .opt-blue  { background: #0d1b3e; color: #e2b96f; }
+  .opt-red   { background: #2a0a0a; color: #f4a261; }
+  .opt-black { background: #0a0a0a; color: #e2b96f; }
+  .opt-white { background: #f5f5f0; color: #c0392b; border: 1px solid #ddd; }
+
+  /* SCORE BAR */
+  .score-bar {
+    display: flex; gap: 18px; justify-content: center;
+    margin-bottom: 24px;
+  }
+  .score-item { text-align: center; }
+  .score-num { font-size: 24px; font-weight: 800; color: var(--accent); font-family: 'Space Mono', monospace; }
+  .score-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  @media (max-width: 380px) {
+    .key { width: 30px; height: 40px; font-size: 12px; }
+    .letter-tile { width: 34px; height: 46px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">WORD<span>GAME</span></div>
+    <div class="header-btns">
+      <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+      <button class="icon-btn" id="newBtn" title="New word">↺</button>
+    </div>
+  </header>
+
+  <div class="score-bar">
+    <div class="score-item">
+      <div class="score-num" id="winsEl">0</div>
+      <div class="score-label">Wins</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="lossesEl">0</div>
+      <div class="score-label">Losses</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="streakEl">0</div>
+      <div class="score-label">Streak</div>
+    </div>
+  </div>
+
+  <div class="tries-row">
+    <span class="tries-label">Tries left</span>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="word-wrap" id="wordDisplay"></div>
+  <div class="message" id="message"></div>
+  <div class="hint" id="hint"></div>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+
+<!-- Settings overlay -->
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <button class="panel-close" id="closePanel">✕</button>
+    <h2>Background</h2>
+    <div class="color-grid">
+      <div class="color-opt opt-blue  active" data-theme="blue">Blue</div>
+      <div class="color-opt opt-red"        data-theme="red">Red</div>
+      <div class="color-opt opt-black"      data-theme="black">Black</div>
+      <div class="color-opt opt-white"      data-theme="white">White</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── WORD BANK (100 words, varied lengths) ────────────────────────────────────
+const WORDS = [
+  {w:"planet",h:"orbits a star"},{w:"castle",h:"medieval fortress"},{w:"jungle",h:"dense tropical forest"},
+  {w:"bridge",h:"crosses water"},{w:"cactus",h:"desert plant"},{w:"dragon",h:"mythical fire creature"},
+  {w:"frozen",h:"solid like ice"},{w:"guitar",h:"stringed instrument"},{w:"hunter",h:"pursues prey"},
+  {w:"island",h:"land in water"},{w:"jigsaw",h:"interlocking puzzle"},{w:"knight",h:"armored chess piece"},
+  {w:"mirror",h:"reflects your face"},{w:"noodle",h:"pasta or ramen"},{w:"orange",h:"citrus fruit"},
+  {w:"pirate",h:"sails the seas"},{w:"rocket",h:"goes to space"},{w:"shadow",h:"follows you in sunlight"},
+  {w:"temple",h:"place of worship"},{w:"walrus",h:"tusked sea mammal"},{w:"zipper",h:"closes your jacket"},
+  {w:"basket",h:"woven container"},{w:"candle",h:"gives light when lit"},{w:"desert",h:"very dry landscape"},
+  {w:"engine",h:"powers a vehicle"},{w:"goblin",h:"mischievous creature"},{w:"hammer",h:"drives nails"},
+  {w:"jacket",h:"worn over a shirt"},{w:"oyster",h:"makes pearls"},{w:"needle",h:"used for sewing"},
+  {w:"falcon",h:"bird of prey"},{w:"marble",h:"smooth round ball"},{w:"cinder",h:"ash from fire"},
+  {w:"sphinx",h:"Egyptian mystery"},{w:"cobalt",h:"deep blue metal"},{w:"fungus",h:"not plant or animal"},
+  {w:"quiver",h:"holds arrows"},{w:"tundra",h:"frozen treeless plain"},{w:"lagoon",h:"shallow coastal water"},
+  {w:"turnip",h:"root vegetable"},{w:"musket",h:"old firearm"},{w:"gravel",h:"tiny stones"},
+  {w:"vortex",h:"spinning whirlpool"},{w:"puppet",h:"moved by strings"},{w:"icicle",h:"frozen drip of water"},
+  {w:"mantle",h:"layer under crust"},{w:"bonsai",h:"tiny trimmed tree"},{w:"cobweb",h:"made by a spider"},
+  {w:"trophy",h:"prize for winning"},{w:"magnet",h:"attracts iron"},{w:"fossil",h:"ancient creature trace"},
+  {w:"coyote",h:"wild desert dog"},{w:"famine",h:"severe food shortage"},{w:"turban",h:"head wrap"},
+  {w:"mitten",h:"keeps hands warm"},{w:"quarry",h:"stone mining pit"},{w:"pebble",h:"small smooth rock"},
+  {w:"helmet",h:"protects your head"},{w:"bamboo",h:"fast growing grass"},{w:"locket",h:"small jewelry piece"},
+  {w:"pollen",h:"flower dust"},{w:"saddle",h:"seat for riding"},{w:"urchin",h:"spiny sea creature"},
+  {w:"goblet",h:"fancy drinking cup"},{w:"belfry",h:"where bells hang"},{w:"mortar",h:"grinds spices"},
+  {w:"anchor",h:"keeps ships still"},{w:"grotto",h:"small scenic cave"},{w:"satchel",h:"shoulder bag"},
+  {w:"lantern",h:"portable light"},{w:"feather",h:"from a bird"},{w:"lobster",h:"red clawed seafood"},
+  {w:"compass",h:"shows direction"},{w:"blanket",h:"keeps you warm"},{w:"curtain",h:"covers a window"},
+  {w:"lanyard",h:"hangs a badge"},{w:"mustard",h:"yellow condiment"},{w:"giraffe",h:"tallest land animal"},
+  {w:"penguin",h:"flightless cold bird"},{w:"raccoon",h:"masked night animal"},{w:"octopus",h:"eight armed sea creature"},
+  {w:"sparrow",h:"small common bird"},{w:"leopard",h:"spotted big cat"},{w:"dolphin",h:"intelligent sea mammal"},
+  {w:"vulture",h:"feeds on dead animals"},{w:"tornado",h:"violent spinning wind"},{w:"pyramid",h:"ancient stone structure"},
+  {w:"volcano",h:"spews molten rock"},{w:"crystal",h:"clear natural mineral"},{w:"thunder",h:"sound after lightning"},
+  {w:"lantern",h:"portable flame light"},{w:"chimney",h:"releases smoke"},{w:"horizon",h:"where sky meets land"},
+  {w:"blanket",h:"sleeping cover"},{w:"furnace",h:"heats a building"},{w:"glacier",h:"slow moving ice river"},
+  {w:"almanac",h:"yearly information book"},{w:"cabinet",h:"storage with doors"},{w:"eclipse",h:"one body blocks another"},
+  {w:"flicker",h:"unsteady light"},{w:"geyser",h:"erupts hot water"},
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let word, hint, guessed, triesLeft, gameOver, usedIndices;
+let wins=0, losses=0, streak=0;
+const MAX = 3;
+const ROWS = [
+  ['q','w','e','r','t','y','u','i','o','p'],
+  ['a','s','d','f','g','h','j','k','l'],
+  ['z','x','c','v','b','n','m']
+];
+
+function pickWord() {
+  if (!usedIndices || usedIndices.size >= WORDS.length) usedIndices = new Set();
+  let idx;
+  do { idx = Math.floor(Math.random() * WORDS.length); } while (usedIndices.has(idx));
+  usedIndices.add(idx);
+  return WORDS[idx];
+}
+
+function initGame() {
+  const pick = pickWord();
+  word = pick.w;
+  hint = pick.h;
+  guessed = new Set();
+  triesLeft = MAX;
+  gameOver = false;
+
+  // pre-reveal first and last letter
+  guessed.add(word[0]);
+  guessed.add(word[word.length - 1]);
+
+  renderAll();
+  setMessage('','');
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderDots();
+  renderWord();
+  renderKeyboard();
+  renderHint();
+  renderScore();
+}
+
+function renderDots() {
+  const el = document.getElementById('dots');
+  el.innerHTML = '';
+  for (let i = 0; i < MAX; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i >= triesLeft ? ' used' : '');
+    el.appendChild(d);
+  }
+}
+
+function renderWord() {
+  const el = document.getElementById('wordDisplay');
+  el.innerHTML = '';
+  const isFirst = (i) => i === 0;
+  const isLast  = (i) => i === word.length - 1;
+
+  [...word].forEach((ch, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'letter-tile';
+
+    const isPreRevealed = (isFirst(i) || isLast(i)) && !guessed.has(ch);
+    const isRevealed    = guessed.has(ch);
+    const isLost        = gameOver && !guessed.has(ch);
+
+    if (isRevealed) {
+      tile.classList.add('revealed');
+      tile.textContent = ch.toUpperCase();
+    } else if (isPreRevealed) {
+      tile.classList.add('pre-revealed');
+      tile.textContent = ch.toUpperCase();
+    } else if (isLost) {
+      tile.classList.add('lost-reveal');
+      tile.textContent = ch.toUpperCase();
+    }
+
+    el.appendChild(tile);
+  });
+}
+
+function renderKeyboard() {
+  const el = document.getElementById('keyboard');
+  el.innerHTML = '';
+  ROWS.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'key-row';
+    row.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'key';
+      btn.textContent = ch.toUpperCase();
+
+      // keys for pre-revealed letters start disabled
+      const isPreUsed = (ch === word[0] || ch === word[word.length-1]);
+      const inGuessed = guessed.has(ch);
+
+      if (inGuessed) {
+        btn.classList.add(word.includes(ch) ? 'k-correct' : 'k-wrong');
+        btn.disabled = true;
+      } else if (gameOver) {
+        btn.disabled = true;
+      }
+      btn.addEventListener('click', () => guess(ch));
+      rowEl.appendChild(btn);
+    });
+    el.appendChild(rowEl);
+  });
+}
+
+function renderHint() {
+  document.getElementById('hint').innerHTML = `Hint: <strong>${hint}</strong>`;
+}
+
+function renderScore() {
+  document.getElementById('winsEl').textContent   = wins;
+  document.getElementById('lossesEl').textContent = losses;
+  document.getElementById('streakEl').textContent = streak;
+}
+
+function setMessage(text, type) {
+  const el = document.getElementById('message');
+  el.textContent = text;
+  el.className = 'message ' + type;
+}
+
+// ── GUESS ────────────────────────────────────────────────────────────────────
+function guess(ch) {
+  if (gameOver || guessed.has(ch)) return;
+  guessed.add(ch);
+  if (!word.includes(ch)) triesLeft--;
+
+  const won  = [...word].every(c => guessed.has(c));
+  const lost = triesLeft <= 0;
+
+  if (won) {
+    gameOver = true; wins++; streak++;
+    setMessage('You got it! 🎉','win');
+  } else if (lost) {
+    gameOver = true; losses++; streak = 0;
+    setMessage(`The word was: ${word.toUpperCase()}`,'lose');
+  }
+  renderAll();
+  if (won || lost) renderScore();
+}
+
+// ── KEYBOARD INPUT ───────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  const ch = e.key.toLowerCase();
+  if (/^[a-z]$/.test(ch) && !gameOver && !guessed.has(ch)) guess(ch);
+});
+
+// ── SETTINGS ─────────────────────────────────────────────────────────────────
+let currentTheme = 'blue';
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('overlay').classList.add('open');
+});
+document.getElementById('closePanel').addEventListener('click', () => {
+  document.getElementById('overlay').classList.remove('open');
+});
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('overlay'))
+    document.getElementById('overlay').classList.remove('open');
+});
+
+document.querySelectorAll('.color-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    const theme = opt.dataset.theme;
+    document.body.className = 'theme-' + theme;
+    currentTheme = theme;
+    document.querySelectorAll('.color-opt').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+  });
+});
+
+document.getElementById('newBtn').addEventListener('click', initGame);
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+initGame();
+</script>
+</body>
+</html>
